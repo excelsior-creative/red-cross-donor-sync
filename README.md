@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Red Cross Donor Sync
 
-## Getting Started
+Sync nearby Red Cross blood drives to Google Calendar based on your donation eligibility window.
 
-First, run the development server:
+## Features
+- Searches Red Cross drives within 10 miles of 92694 (Ladera Ranch, CA)
+- Filters out drives before your next eligible date
+- Syncs drives to Google Calendar (upsert by drive ID)
+- Vercel cron runs weekly (Sunday 8am PT)
 
+## Setup
+
+### 1) Install
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2) Configure environment
+Copy `.env.local.example` → `.env.local` and fill values.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3) Google Calendar OAuth refresh token
+Create OAuth credentials + refresh token once, then set the env vars.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Steps:**
+1. Create a Google Cloud project (or use existing).
+2. Enable **Google Calendar API**.
+3. Create OAuth Client ID (Web).
+4. Use OAuth Playground to generate a refresh token:
+   - Visit https://developers.google.com/oauthplayground
+   - Click ⚙️ and enable “Use your own OAuth credentials”
+   - Scope: `https://www.googleapis.com/auth/calendar`
+   - Authorize, exchange for tokens
+   - Copy `refresh_token`
+5. Set env vars:
+```
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REFRESH_TOKEN=
+GOOGLE_CALENDAR_ID=primary
+```
 
-## Learn More
+### 4) Red Cross auth (optional)
+The `/drives/search` endpoint often works without auth. If it starts failing, set:
+```
+RC_USERNAME=
+RC_PASSWORD=
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Local dev
+```bash
+pnpm dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## API
+- `GET /api/drives` — list eligible drives
+- `POST /api/sync` — fetch + upsert to Google Calendar
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy (Vercel)
+Add env vars in Vercel dashboard, then deploy. Cron is configured in `vercel.json`.
